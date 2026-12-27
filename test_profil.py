@@ -20,10 +20,12 @@ class SessionTest(unittest.TestCase):
                 conf = cfg / "xfce4/xfconf/xfce-perchannel-xml"
                 panel = ET.parse(conf / "xfce4-panel.xml")
                 ids = panel.findall(".//property[@name='plugin-ids']/value")
-                self.assertEqual(len(ids), 14)
+                self.assertEqual(len(ids), 15)
                 for ident in ids:
                     plugin = panel.find(f".//property[@name='plugin-{ident.get('value')}']")
                     self.assertIsNotNone(plugin)
+                for module in ("peripheriques.py", "sondes.py"):
+                    self.assertTrue((home / ".local/share/the-de" / module).is_file())
                 wm = ET.parse(conf / "xfwm4.xml")
                 self.assertEqual(wm.find(".//property[@name='use_compositing']").get("value"), "false")
                 ET.parse(home / ".local/share/the-de/Nocturne.svg")

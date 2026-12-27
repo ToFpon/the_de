@@ -18,7 +18,8 @@ Depuis une session graphique X11, installer les dépendances manquantes. Ces paq
 sudo apt update
 sudo apt install --no-install-recommends git python3 python3-gi gir1.2-gtk-3.0 \
   librsvg2-common dbus-daemon xserver-xephyr xauth x11-utils xfwm4 xfdesktop4 \
-  xfce4-panel xfce4-settings xfce4-appfinder xfce4-terminal thunar mousepad picom
+  xfce4-panel xfce4-settings xfce4-appfinder xfce4-terminal thunar mousepad picom \
+  x11-xserver-utils pulseaudio-utils
 ```
 
 Depuis la racine du dépôt, avec son compte habituel et sans sudo, lancer
@@ -32,6 +33,27 @@ Sans `--taille`, le lanceur choisit la taille en fonction de l’écran. Xephyr 
 **Les applications ont les droits de ton compte.** Elles peuvent accéder à tes vrais fichiers. Réserve cet essai à des documents de test. Enregistre ton travail et quitte les applications avant de fermer Xephyr ou de taper Ctrl+C dans le terminal de départ.
 
 Chaque lancement crée un profil distinct sous `${XDG_DATA_HOME:-~/.local/share}/the-de/essais/`. Le terminal affiche son chemin et celui du journal `.cache/session.log`. Les profils sont conservés pour éviter d’effacer les fichiers que tu y aurais enregistrés. Après avoir vérifié leur contenu, tu peux supprimer ceux dont tu n’as plus besoin.
+
+## Suivre les périphériques
+
+Cliquer sur le petit écran à gauche des réglages dans le panneau supérieur. Pour l’ouvrir dès le lancement, utiliser
+
+```sh
+/usr/bin/python3 essayer.py --taille 1280x720 --peripheriques
+```
+
+La fenêtre consulte les six sources toutes les cinq secondes, ou à la demande avec **F5**. Échap ferme le suivi. Aucune surveillance en arrière-plan après fermeture. Les lectures sont indépendantes. Au bout de 2,4 secondes une réponse tardive est ignorée. Si une lecture reste bloquée, les demandes suivantes pour cette source attendent sa fin sans empiler les tâches.
+
+| Carte | Mesure |
+| --- | --- |
+| Réseau | État et liaison principale indiqués par NetworkManager |
+| Stockage | Volumes montés depuis `/dev` hors boucles et points de montage réseau reconnus dans `/proc/self/mountinfo` |
+| Son | Sorties audio signalées par `pactl` sur PulseAudio ou PipeWire avec sa couche PulseAudio |
+| Bluetooth | État de la radio et noms des appareils connectés via BlueZ |
+| Énergie | Batterie globale signalée par UPower |
+| Affichage | Moniteurs actifs du serveur X11 courant via XRandR |
+
+Dans Xephyr, l’affichage est virtuel. Les autres cartes peuvent indiquer des informations **réelles de la machine**, y compris le nom du casque. Le panneau ne demande aucune écriture sur les périphériques. Il ne vérifie pas si un NAS répond. Il compte les montages NFS, CIFS, SMB3, SSHFS et davfs reconnus, sans parcourir leurs dossiers. Les connexions internes de GVfs et les périphériques non montés ne sont pas inclus. Si une source est absente, la carte indique « Indisponible ». Les outils `xrandr` et `pactl` viennent respectivement de `x11-xserver-utils` et `pulseaudio-utils`.
 
 ## Comparer le flou et la transparence
 
@@ -56,8 +78,8 @@ Fermer le bureau d’essai puis relancer avec la même taille en conservant uniq
 - Essais en 1280 × 720 et 1440 × 900 sur Debian 13 avec Xfce 4.20 et Picom 12.5 dans un affichage X11 virtuel. Le binaire Picom 10 d’Ubuntu 24.04 a également été essayé avec Xfce sous Debian. La session Zorin complète et les performances sur matériel réel restent à vérifier.
 - Ce prototype se lance à la demande. Il ne crée aucune entrée dans le gestionnaire de connexion.
 
-Pour vérifier sans écran la génération du profil avec et sans Odysseus, exécuter
+Pour tester sans écran les profils, les états simulés et les lectures bloquées, exécuter
 
 ```sh
-/usr/bin/python3 -m unittest -v test_profil
+/usr/bin/python3 -m unittest -v
 ```

@@ -97,7 +97,7 @@ def prepare(home, w, h):
             f"Icon={folder}/icone.svg\nPath={home}\nTerminal=false\n")
         plugin(n, "launcher", items=[filename], show_label=False)
 
-    panel(1, 31, 40, 97, 21, [1, 2, 3, 4, 5, 6, 7])
+    panel(1, 31, 40, 97, 21, [1, 2, 3, 4, 5, 6, 8, 7])
     plugin(1, "applicationsmenu", button_title="The DE", show_button_title=True,
            button_icon=str(ROOT / "icones/iris.svg"))
     plugin(2, "tasklist", grouping=1, show_labels=True)
@@ -106,6 +106,10 @@ def prepare(home, w, h):
     plugin(5, "pager", rows=1, miniature_view=False, numbering=False)
     plugin(6, "clock", mode=2, digital_layout=3,
            digital_time_format="<span size=\"large\">%a  %d %b    <b>%H:%M</b></span>")
+    for module in ("peripheriques.py", "sondes.py"):
+        shutil.copyfile(ROOT / module, atelier / module)
+    shortcut(8, "Périphériques", "/usr/bin/python3 .local/share/the-de/peripheriques.py",
+             "peripheriques")
     shortcut(7, "Réglages", "xfce4-settings-manager", "reglages")
 
     panel(2, h-49, 68, 1, 46, [11, 12, 13, 14, 15, 16, 17])
