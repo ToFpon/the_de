@@ -80,7 +80,7 @@ apt-get -s install ./the-de-session_essai_all.deb
 sudo apt install ./the-de-session_essai_all.deb
 ```
 
-Le paquet ajoute `/usr/share/xsessions/the-de.desktop` et ses ressources. Il ne contient aucun script d’installation et ne sélectionne aucun bureau par défaut. Les dépendances peuvent ajouter d’autres composants Xfce. Enregistrer ses documents, se déconnecter et choisir **The DE (X11)** dans un gestionnaire de connexion qui propose les sessions X11. Le bouton rouge du dock ouvre le dialogue de déconnexion Xfce.
+Le paquet ajoute `/usr/share/xsessions/the-de.desktop` et ses ressources. Il ne contient aucun script d’installation et ne sélectionne aucun bureau par défaut. Les dépendances peuvent ajouter d’autres composants Xfce. Les applets NetworkManager et Blueman sont des suggestions facultatives. Le panneau peut lire les services existants sans ces applets. Enregistrer ses documents, se déconnecter et choisir **The DE (X11)** dans un gestionnaire de connexion qui propose les sessions X11. Le bouton rouge du dock ouvre le dialogue de déconnexion Xfce.
 
 La première connexion prépare le profil dans `~/.config/the-de/x11` et le cache dans `~/.cache/the-de/x11` par défaut. Les connexions suivantes conservent les modifications. Les applications qui respectent `XDG_CONFIG_HOME` peuvent apparaître avec des préférences neuves. Le dossier personnel, les données des applications et les services de l’utilisateur restent partagés. Une session concurrente sur le même compte peut réutiliser un service déjà démarré avec une autre configuration.
 

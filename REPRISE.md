@@ -7,6 +7,10 @@
 - Le paquet construit localement a été extrait sans installation. Sous Debian 13, le lanceur extrait a démarré Xfce 4.20 et Picom 12.5 deux fois sur le même serveur Xvfb en 1280 × 720, avec un dossier personnel temporaire et un bus de session privé. La fenêtre Périphériques a été ouverte depuis le panneau. Déconnexion via `xfce4-session-logout --logout --fast` sur ce banc uniquement. Un changement du CSS a survécu à la seconde connexion.
 - Deux défauts reproduits sur le banc ont guidé le démarrage. Xfwm4 a besoin de `--compositor=off` dès son lancement pour éviter les erreurs observées avec Picom. Un Picom lancé en démarrage automatique survivait à la déconnexion si le serveur X restait actif. Le lanceur supervise maintenant son propre processus Picom et le ferme avec la session.
 
+## Dépendances
+
+La simulation avec le catalogue Debian 13 sur le banc déjà équipé de Xfce proposait 102 paquets nouveaux, dont NetworkManager, lorsque les applets réseau et Bluetooth figuraient dans les recommandations. Passées en suggestions, elles laissent 22 paquets nouveaux, The DE compris, et aucun retrait sur ce banc. Le résultat varie suivant la machine. Un fichier local de configuration APT était illisible pour le compte de test. L’installation effective reste à valider.
+
 ## Limites du banc
 
 Le serveur virtuel n’a ni gestionnaire de connexion ni GPU physique. Le bus système était absent et le disque temporaire plein, avec des avertissements de ConsoleKit, des sockets ICE et de l’agent SSH. Le lancement sur Xvfb ne valide ni les autorisations de la session système, ni l’intégration des services sur une machine réelle. Le validateur générique des lanceurs signale la clé de session `DesktopNames` aussi présente dans le fichier de session Xfce de Debian.

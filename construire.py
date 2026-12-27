@@ -16,7 +16,7 @@ Depends: python3, python3-gi, gir1.2-gtk-3.0, librsvg2-common, x11-utils, x11-xs
  xfce4-session, xfdesktop4, xfce4-panel, xfce4-settings, xfce4-appfinder,
  xfwm4, xfce4-terminal, thunar, mousepad, picom (>= 10), pulseaudio-utils,
  xfce4-notifyd, xfce4-power-manager, xfce4-screensaver, dbus-x11 | dbus-user-session
-Recommends: network-manager-gnome, blueman
+Suggests: network-manager-gnome, blueman
 Description: Experimental X11 session for The DE
  Xfce with a separate user configuration, Picom and a device monitor.
 """
