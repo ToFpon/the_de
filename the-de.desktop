@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=The DE (X11)
+Comment=Start The DE with Xfce and Picom
+Comment[fr]=Ouvrir The DE avec Xfce et Picom
+Exec=/usr/bin/python3 /usr/share/the-de/session.py --connexion-x11
+TryExec=/usr/bin/startxfce4
+Type=Application
+DesktopNames=XFCE;

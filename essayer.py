@@ -66,8 +66,10 @@ def session(home, runtime, w, h, version, args):
                XDG_CACHE_HOME=str(home / ".cache"), XDG_DATA_HOME=str(home / ".local/share"),
                XDG_STATE_HOME=str(home / ".local/state"), XDG_RUNTIME_DIR=str(runtime),
                XDG_CURRENT_DESKTOP="XFCE", XDG_SESSION_TYPE="x11", DESKTOP_SESSION="xfce",
-               GDK_BACKEND="x11", GSETTINGS_BACKEND="memory",
+               GDK_BACKEND="x11", GSETTINGS_BACKEND="memory", THE_DE_XEPHYR="1",
                XAUTHORITY=str(runtime / "Xauthority"))
+    if os.environ.get("XDG_RUNTIME_DIR") and not os.environ.get("PULSE_SERVER"):
+        env["THE_DE_AUDIO"] = "unix:" + os.environ["XDG_RUNTIME_DIR"] + "/pulse/native"
     cookie = secrets.token_hex(16)
 
     def autoriser(display):
@@ -90,7 +92,7 @@ def session(home, runtime, w, h, version, args):
             # Xephyr seul utilise l'affichage hôte. Il choisit un numéro d'écran libre.
             r, s = os.pipe()
             try:
-                serveur = lancer("Xephyr", "-title", "The DE  •  XFCE / X11",
+                serveur = lancer("Xephyr", "-title", "The DE - Xfce / X11",
                                   "-displayfd", str(s), "-screen", f"{w}x{h}",
                                   "-auth", env["XAUTHORITY"], "-nolisten", "tcp", "-noreset",
                                   hote=True, pass_fds=(s,))
@@ -126,9 +128,10 @@ def session(home, runtime, w, h, version, args):
             time.sleep(.6)
             bureau = lancer("xfdesktop")
             panneau = lancer("xfce4-panel", "--disable-wm-check")
-            if args.mire:
+            if args.mire or args.peripheriques:
                 time.sleep(1.0)
-                lancer("/usr/bin/python3", str(home / ".local/share/the-de/mire.py"))
+                outil = "mire.py" if args.mire else "peripheriques.py"
+                lancer("/usr/bin/python3", str(home / ".local/share/the-de" / outil))
             print("Ferme la fenêtre Xephyr ou tape Ctrl+C dans le terminal pour quitter.", flush=True)
             while serveur.poll() is None:
                 for p in (bus, wm, settings, picom, bureau, panneau):
@@ -156,7 +159,9 @@ def session(home, runtime, w, h, version, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--taille", type=taille, metavar="1280x720")
-    parser.add_argument("--mire", action="store_true", help="Afficher la fenêtre à rayures")
+    ouvrir = parser.add_mutually_exclusive_group()
+    ouvrir.add_argument("--peripheriques", action="store_true", help="Ouvrir le suivi du matériel")
+    ouvrir.add_argument("--mire", action="store_true", help="Afficher la fenêtre à rayures")
     parser.add_argument("--sans-flou", action="store_true", help="Conserver la transparence seule")
     args = parser.parse_args()
     for sig in (signal.SIGTERM, signal.SIGHUP):
