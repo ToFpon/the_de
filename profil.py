@@ -1,4 +1,4 @@
-"""Crée les seuls réglages de la session d'essai, avant le démarrage de xfconfd."""
+"""Génère les réglages d’un nouveau profil, avant le démarrage de xfconfd."""
 import json
 from pathlib import Path
 import shutil
@@ -21,7 +21,11 @@ def prop(node, key, value=None):
     return child
 
 
-def prepare(home, w, h):
+def prepare(home, w, h, *, config_finale=None, origine=(0, 0), sorties=()):
+    # Dans Xephyr, le dossier personnel de l'essai sert aussi à la préparation.
+    # Pour la session native, home est un répertoire temporaire de préparation.
+    native = config_finale is not None
+    x0, y0 = origine
     cfg = home / ".config"
     conf = cfg / "xfce4/xfconf/xfce-perchannel-xml"
     conf.mkdir(parents=True)
@@ -38,16 +42,18 @@ def prepare(home, w, h):
         ET.ElementTree(tree).write(conf / (tree.get("name") + ".xml"), encoding="UTF-8")
 
     from paysage import dessiner
-    atelier = home / ".local/share/the-de"
+    atelier = cfg if native else home / ".local/share/the-de"
     atelier.mkdir(parents=True, exist_ok=True)
     fond = atelier / "Nocturne.svg"
     dessiner(fond)
+    if native:
+        fond = config_finale / fond.name
     desktop = channel("xfce4-desktop")
     prop(prop(desktop, "desktop-icons"), "style", 0).set("type", "int")
     back = prop(desktop, "backdrop")
     prop(back, "single-workspace-mode", True)
     screen = prop(back, "screen0")
-    for monitor in ("screen", "default", "0", "Virtual-1"):
+    for monitor in dict.fromkeys(("screen", "default", "0", "Virtual-1", *sorties)):
         wp = prop(prop(screen, "monitor" + monitor), "workspace0")
         prop(wp, "last-image", str(fond))
         prop(wp, "image-style", 5).set("type", "int")
@@ -69,6 +75,12 @@ def prepare(home, w, h):
     prop(general, "workspace_names", ["I", "II"])
     save(xfwm)
 
+    if native:
+        session = channel("xfce4-session")
+        profil = prop(prop(session, "sessions"), "Failsafe")
+        prop(profil, "Client0_Command", ["xfwm4", "--compositor=off"])
+        save(session)
+
     p = channel("xfce4-panel")
     prop(p, "configver", 2)
     panels = prop(p, "panels", [1, 2])
@@ -77,7 +89,7 @@ def prepare(home, w, h):
 
     def panel(n, y, size, length, icon, ids):
         el = prop(panels, f"panel-{n}")
-        for k, v in {"position": f"p=0;x={w//2};y={y}", "length": length,
+        for k, v in {"position": f"p=0;x={x0+w//2};y={y0+y}", "length": length,
                      "position-locked": True, "size": size, "icon-size": icon,
                      "plugin-ids": ids}.items():
             prop(el, k, v)
@@ -91,10 +103,13 @@ def prepare(home, w, h):
         folder = cfg / f"xfce4/panel/launcher-{n}"
         folder.mkdir(parents=True)
         filename = f"the-de-{n}.desktop"
-        shutil.copyfile(ROOT / f"icones/{icon}.svg", folder / "icone.svg")
+        image = ROOT / f"icones/{icon}.svg"
+        if not native:
+            shutil.copyfile(image, folder / "icone.svg")
+            image = folder / "icone.svg"
         (folder / filename).write_text(
             f"[Desktop Entry]\nType=Application\nName={name}\nExec={cmd}\n"
-            f"Icon={folder}/icone.svg\nPath={home}\nTerminal=false\n")
+            f"Icon={image}\nPath={Path.home() if native else home}\nTerminal=false\n")
         plugin(n, "launcher", items=[filename], show_label=False)
 
     panel(1, 31, 40, 97, 21, [1, 2, 3, 4, 5, 6, 8, 7])
@@ -106,16 +121,17 @@ def prepare(home, w, h):
     plugin(5, "pager", rows=1, miniature_view=False, numbering=False)
     plugin(6, "clock", mode=2, digital_layout=3,
            digital_time_format="<span size=\"large\">%a  %d %b    <b>%H:%M</b></span>")
-    for module in ("peripheriques.py", "sondes.py"):
-        shutil.copyfile(ROOT / module, atelier / module)
-    shortcut(8, "Périphériques", "/usr/bin/python3 .local/share/the-de/peripheriques.py",
-             "peripheriques")
+    outils = ROOT if native else Path(".local/share/the-de")
+    if not native:
+        for module in ("peripheriques.py", "sondes.py"):
+            shutil.copyfile(ROOT / module, atelier / module)
+    shortcut(8, "Périphériques", f'/usr/bin/python3 "{outils}/peripheriques.py"', "peripheriques")
     shortcut(7, "Réglages", "xfce4-settings-manager", "reglages")
 
     panel(2, h-49, 68, 1, 46, [11, 12, 13, 14, 15, 16, 17])
     shortcut(11, "Chercher une application", "xfce4-appfinder", "recherche")
     fm = "odysseus" if shutil.which("odysseus") else "thunar"
-    if fm == "odysseus":
+    if fm == "odysseus" and not native:
         # Fenêtre contenue entre les panneaux, y compris dans un Xephyr 1280 × 720.
         (cfg / "odysseus").mkdir()
         (cfg / "odysseus/settings.json").write_text(json.dumps({
@@ -127,6 +143,9 @@ def prepare(home, w, h):
     shortcut(14, "Notes", "mousepad", "notes")
     shortcut(15, "Apparence", "xfce4-appearance-settings", "palette")
     plugin(16, "separator", style=1)
-    shutil.copyfile(ROOT / "mire.py", atelier / "mire.py")
-    shortcut(17, "Tester le flou", "/usr/bin/python3 .local/share/the-de/mire.py", "activite")
+    if native:
+        shortcut(17, "Quitter la session", "xfce4-session-logout", "session")
+    else:
+        shutil.copyfile(ROOT / "mire.py", atelier / "mire.py")
+        shortcut(17, "Tester le flou", "/usr/bin/python3 .local/share/the-de/mire.py", "activite")
     save(p)
