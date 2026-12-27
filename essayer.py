@@ -42,6 +42,12 @@ def verifier():
     manque = [c for c in outils if not shutil.which(c)]
     if manque:
         sys.exit("Commandes manquantes (voir README) — " + ", ".join(manque))
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("GdkPixbuf", "2.0")
+    except (ImportError, ValueError):
+        sys.exit("La mire nécessite python3-gi et gir1.2-gtk-3.0. Utilise /usr/bin/python3.")
     version = sp.check_output(["picom", "--version"], text=True).strip()
     m = re.search(r"\d+", version)
     if not m or int(m[0]) < 10:
