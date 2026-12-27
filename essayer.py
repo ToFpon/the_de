@@ -66,7 +66,7 @@ def session(home, runtime, w, h, version, args):
                XDG_CACHE_HOME=str(home / ".cache"), XDG_DATA_HOME=str(home / ".local/share"),
                XDG_STATE_HOME=str(home / ".local/state"), XDG_RUNTIME_DIR=str(runtime),
                XDG_CURRENT_DESKTOP="XFCE", XDG_SESSION_TYPE="x11", DESKTOP_SESSION="xfce",
-               GDK_BACKEND="x11", GSETTINGS_BACKEND="memory",
+               GDK_BACKEND="x11", GSETTINGS_BACKEND="memory", THE_DE_XEPHYR="1",
                XAUTHORITY=str(runtime / "Xauthority"))
     if os.environ.get("XDG_RUNTIME_DIR") and not os.environ.get("PULSE_SERVER"):
         env["THE_DE_AUDIO"] = "unix:" + os.environ["XDG_RUNTIME_DIR"] + "/pulse/native"
@@ -92,7 +92,7 @@ def session(home, runtime, w, h, version, args):
             # Xephyr seul utilise l'affichage hôte. Il choisit un numéro d'écran libre.
             r, s = os.pipe()
             try:
-                serveur = lancer("Xephyr", "-title", "The DE  •  XFCE / X11",
+                serveur = lancer("Xephyr", "-title", "The DE - Xfce / X11",
                                   "-displayfd", str(s), "-screen", f"{w}x{h}",
                                   "-auth", env["XAUTHORITY"], "-nolisten", "tcp", "-noreset",
                                   hote=True, pass_fds=(s,))

@@ -1,9 +1,9 @@
 """Lectures indépendantes pour la fenêtre Périphériques. Aucune action sur le matériel."""
 from dataclasses import dataclass
-import json
 import logging
 import os
 from pathlib import Path
+import re
 import subprocess
 import threading
 
@@ -95,13 +95,15 @@ def stockage():
 
 def commande(*args):
     return subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          stdin=subprocess.DEVNULL, env=dict(os.environ, LC_ALL="C"),
+                          stdin=subprocess.DEVNULL, env=dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="C"),
                           encoding="utf-8", errors="replace", timeout=1.5, check=True).stdout
 
 
 def ecrans():
     modes = commande("xrandr", "--listactivemonitors").splitlines()[1:]
     noms = [ligne.split()[-1] for ligne in modes if ligne.strip()]
+    if noms == ["default"] and os.environ.get("THE_DE_XEPHYR") == "1":
+        noms = ["Écran virtuel Xephyr"]
     return Etat(f"{len(noms)} écran{'s' if len(noms) > 1 else ''}", " · ".join(noms) or "X11")
 
 
@@ -109,13 +111,31 @@ def audio():
     # Xephyr utilise un XDG_RUNTIME_DIR privé. Seul pactl consulte le socket audio.
     serveur = os.environ.get("THE_DE_AUDIO")
     args = ["--server", serveur] if serveur else []
-    sorties = json.loads(commande("pactl", *args, "--format=json", "list", "sinks"))
-    if not sorties:
+    # pactl 17 peut remplacer un nom accentué par "(null)" dans le JSON,
+    # même en UTF-8. La sortie texte conserve le nom et l'état en une lecture.
+    texte = commande("pactl", *args, "list", "sinks")
+    if not texte.strip():
         return Etat("Aucune sortie", "PulseAudio ou PipeWire", "repos")
-    actives = [s for s in sorties if s["state"] == "RUNNING"]
+    sorties, actives = [], []
+    for bloc in re.split(r"(?m)(?=^Sink #\d+)", texte.strip()):
+        if not bloc:
+            continue
+        entete, *lignes = bloc.splitlines()
+        champs = {}
+        for ligne in lignes:
+            cle, _, valeur = ligne.partition(":")
+            if cle.strip() in ("State", "Description"):
+                champs[cle.strip()] = valeur.strip()
+        if not entete.startswith("Sink #") or "State" not in champs:
+            return indisponible("Format de sortie de pactl")
+        nom = champs.get("Description", "")
+        if not nom or nom == "(null)":
+            nom = "Sortie " + entete.removeprefix("Sink #").strip()
+        sorties.append(nom)
+        if champs["State"] == "RUNNING":
+            actives.append(nom)
     return Etat("Lecture en cours" if actives else "Au repos",
-                " · ".join(s["description"] for s in (actives or sorties)),
-                "actif" if actives else "repos")
+                " · ".join(actives or sorties), "actif" if actives else "repos")
 
 
 SONDES = (

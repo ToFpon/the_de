@@ -45,9 +45,39 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual(sondes.bluetooth().detail, "Aucun appareil connecté")
 
     @patch("sondes.commande")
-    def test_sorties(self, cmd):
-        cmd.return_value = '[{"state":"RUNNING", "description":"Casque"}]'
-        self.assertEqual(sondes.audio().titre, "Lecture en cours")
+    def test_nom_accentue_au_repos(self, cmd):
+        # Sur pactl 17, une même sortie donne deux descriptions différentes.
+        def pactl(*args):
+            if "--format=json" in args:
+                return '[{"state":"IDLE","description":"(null)"}]'
+            return "Sink #5\n\tState: IDLE\n\tDescription: Audio intégré Stéréo\n"
+
+        cmd.side_effect = pactl
+        self.assertEqual(sondes.audio(), sondes.Etat("Au repos", "Audio intégré Stéréo", "repos"))
+        cmd.assert_called_once()
+
+    @patch("sondes.commande")
+    def test_sortie_en_lecture(self, cmd):
+        cmd.return_value = ("Sink #1\n\tState: SUSPENDED\n\tDescription: HDMI\n\n"
+                            "Sink #8\n\tState: RUNNING\n\tDescription: Casque : stéréo\n")
+        self.assertEqual(sondes.audio(), sondes.Etat("Lecture en cours", "Casque : stéréo"))
+
+    @patch("sondes.commande")
+    def test_sorties_sans_nom(self, cmd):
+        cmd.return_value = ""
+        self.assertEqual(sondes.audio().titre, "Aucune sortie")
+        cmd.return_value = ("Sink #4\n\tState: IDLE\n\tDescription: (null)\n\n"
+                            "Sink #9\n\tState: IDLE\n\tDescription: \n")
+        self.assertEqual(sondes.audio().detail, "Sortie 4 · Sortie 9")
+
+    @patch.dict("os.environ", THE_DE_XEPHYR="1")
+    @patch("sondes.commande")
+    def test_moniteur_xephyr(self, cmd):
+        cmd.return_value = "Monitors: 1\n 0: +default 1280/339x720/191+0+0  default\n"
+        self.assertEqual(sondes.ecrans().detail, "Écran virtuel Xephyr")
+
+    @patch("sondes.commande")
+    def test_sorties_video(self, cmd):
         cmd.return_value = "Monitors: 2\n 0: +*eDP 1920x1080 eDP\n 1: +DP 1280x720 DP"
         self.assertEqual(sondes.ecrans().detail, "eDP · DP")
 
