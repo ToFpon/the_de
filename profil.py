@@ -1,0 +1,128 @@
+"""Crée les seuls réglages de la session d'essai, avant le démarrage de xfconfd."""
+import json
+from pathlib import Path
+import shutil
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parent
+
+
+def prop(node, key, value=None):
+    kind = {str: "string", bool: "bool", int: "int", list: "array", type(None): "empty"}
+    typ = kind[type(value)]
+    if isinstance(value, int) and type(value) is int and key not in {"configver", "workspace_count", "margin_top", "margin_bottom", "placement_ratio"}:
+        typ = "uint"
+    child = ET.SubElement(node, "property", name=key, type=typ)
+    if typ == "array":
+        for v in value:
+            ET.SubElement(child, "value", type=kind[type(v)], value=str(v))
+    elif value is not None:
+        child.set("value", str(value).lower() if typ == "bool" else str(value))
+    return child
+
+
+def prepare(home, w, h):
+    cfg = home / ".config"
+    conf = cfg / "xfce4/xfconf/xfce-perchannel-xml"
+    conf.mkdir(parents=True)
+    (cfg / "gtk-3.0").mkdir()
+    shutil.copyfile(ROOT / "gtk.css", cfg / "gtk-3.0/gtk.css")
+    (cfg / "gtk-3.0/settings.ini").write_text(
+        "[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-theme-name=Adwaita\n")
+
+    def channel(name):
+        return ET.Element("channel", name=name, version="1.0")
+
+    def save(tree):
+        ET.indent(tree)
+        ET.ElementTree(tree).write(conf / (tree.get("name") + ".xml"), encoding="UTF-8")
+
+    from paysage import dessiner
+    atelier = home / ".local/share/the-de"
+    atelier.mkdir(parents=True, exist_ok=True)
+    fond = atelier / "Nocturne.svg"
+    dessiner(fond)
+    desktop = channel("xfce4-desktop")
+    prop(prop(desktop, "desktop-icons"), "style", 0).set("type", "int")
+    back = prop(desktop, "backdrop")
+    prop(back, "single-workspace-mode", True)
+    screen = prop(back, "screen0")
+    for monitor in ("screen", "default", "0", "Virtual-1"):
+        wp = prop(prop(screen, "monitor" + monitor), "workspace0")
+        prop(wp, "last-image", str(fond))
+        prop(wp, "image-style", 5).set("type", "int")
+    save(desktop)
+
+    settings = channel("xsettings")
+    net = prop(settings, "Net")
+    prop(net, "ThemeName", "Adwaita-dark")
+    prop(net, "IconThemeName", "Adwaita")
+    prop(prop(settings, "Gtk"), "FontName", "Sans 10")
+    save(settings)
+
+    xfwm = channel("xfwm4")
+    general = prop(xfwm, "general")
+    for k, v in dict(use_compositing=False, workspace_count=2, margin_top=58,
+                     margin_bottom=96, theme="Default", wrap_windows=False, placement_ratio=100,
+                     placement_mode="center").items():
+        prop(general, k, v)
+    prop(general, "workspace_names", ["I", "II"])
+    save(xfwm)
+
+    p = channel("xfce4-panel")
+    prop(p, "configver", 2)
+    panels = prop(p, "panels", [1, 2])
+    prop(panels, "dark-mode", True)
+    plugins = prop(p, "plugins")
+
+    def panel(n, y, size, length, icon, ids):
+        el = prop(panels, f"panel-{n}")
+        for k, v in {"position": f"p=0;x={w//2};y={y}", "length": length,
+                     "position-locked": True, "size": size, "icon-size": icon,
+                     "plugin-ids": ids}.items():
+            prop(el, k, v)
+
+    def plugin(n, name, **options):
+        el = prop(plugins, f"plugin-{n}", name)
+        for k, v in options.items():
+            prop(el, k.replace("_", "-"), v)
+
+    def shortcut(n, name, cmd, icon):
+        folder = cfg / f"xfce4/panel/launcher-{n}"
+        folder.mkdir(parents=True)
+        filename = f"the-de-{n}.desktop"
+        shutil.copyfile(ROOT / f"icones/{icon}.svg", folder / "icone.svg")
+        (folder / filename).write_text(
+            f"[Desktop Entry]\nType=Application\nName={name}\nExec={cmd}\n"
+            f"Icon={folder}/icone.svg\nPath={home}\nTerminal=false\n")
+        plugin(n, "launcher", items=[filename], show_label=False)
+
+    panel(1, 31, 40, 97, 21, [1, 2, 3, 4, 5, 6, 7])
+    plugin(1, "applicationsmenu", button_title="The DE", show_button_title=True,
+           button_icon=str(ROOT / "icones/iris.svg"))
+    plugin(2, "tasklist", grouping=1, show_labels=True)
+    plugin(3, "separator", expand=True, style=0)
+    plugin(4, "systray", square_icons=True)
+    plugin(5, "pager", rows=1, miniature_view=False, numbering=False)
+    plugin(6, "clock", mode=2, digital_layout=3,
+           digital_time_format="<span size=\"large\">%a  %d %b    <b>%H:%M</b></span>")
+    shortcut(7, "Réglages", "xfce4-settings-manager", "reglages")
+
+    panel(2, h-49, 68, 1, 46, [11, 12, 13, 14, 15, 16, 17])
+    shortcut(11, "Chercher une application", "xfce4-appfinder", "recherche")
+    fm = "odysseus" if shutil.which("odysseus") else "thunar"
+    if fm == "odysseus":
+        # Fenêtre contenue entre les panneaux, y compris dans un Xephyr 1280 × 720.
+        (cfg / "odysseus").mkdir()
+        (cfg / "odysseus/settings.json").write_text(json.dumps({
+            "theme": "dark", "view_mode": "list", "window_width": min(960, w-100),
+            "window_height": min(600, h-210)
+        }))
+    shortcut(12, "Odysseus" if fm == "odysseus" else "Fichiers", fm, "dossiers")
+    shortcut(13, "Terminal", "xfce4-terminal --disable-server", "terminal")
+    shortcut(14, "Notes", "mousepad", "notes")
+    shortcut(15, "Apparence", "xfce4-appearance-settings", "palette")
+    plugin(16, "separator", style=1)
+    shutil.copyfile(ROOT / "mire.py", atelier / "mire.py")
+    shortcut(17, "Tester le flou", "/usr/bin/python3 .local/share/the-de/mire.py", "activite")
+    save(p)
