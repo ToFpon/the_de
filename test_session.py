@@ -33,7 +33,9 @@ class SessionNativeTest(unittest.TestCase):
             ancien = racine / "xfce4"
             ancien.mkdir(parents=True)
             (ancien / "memo").write_text("à conserver")
+            (racine / "user-dirs.dirs").write_text('XDG_DESKTOP_DIR="$HOME/Mon Bureau"')
             session.initialiser(cfg)
+            self.assertEqual((cfg / "user-dirs.dirs").read_text(), (racine / "user-dirs.dirs").read_text())
             conf = cfg / "xfce4/xfconf/xfce-perchannel-xml"
             bureau = ET.parse(conf / "xfce4-desktop.xml")
             fond = bureau.find(".//property[@name='monitorDP-1']//property[@name='last-image']")
@@ -41,7 +43,7 @@ class SessionNativeTest(unittest.TestCase):
             self.assertTrue((cfg / "Nocturne.svg").exists())
             panneau = ET.parse(conf / "xfce4-panel.xml")
             self.assertEqual(panneau.find(".//property[@name='position']").get("value"),
-                             "p=0;x=2240;y=31")
+                             "p=9;x=2240;y=31")
             logout = cfg / "xfce4/panel/launcher-17/the-de-17.desktop"
             self.assertIn("Exec=xfce4-session-logout", logout.read_text())
             self.assertFalse((cfg / "odysseus").exists())

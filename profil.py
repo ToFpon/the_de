@@ -4,6 +4,8 @@ from pathlib import Path
 import shutil
 import xml.etree.ElementTree as ET
 
+from versions import MODULES
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -31,8 +33,16 @@ def prepare(home, w, h, *, config_finale=None, origine=(0, 0), sorties=()):
     conf.mkdir(parents=True)
     (cfg / "gtk-3.0").mkdir()
     shutil.copyfile(ROOT / "gtk.css", cfg / "gtk-3.0/gtk.css")
-    (cfg / "gtk-3.0/settings.ini").write_text(
-        "[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-theme-name=Adwaita\n")
+    if not native:
+        # Le dossier de l’essai reste dans le profil Xephyr, même en anglais.
+        (home / "Bureau").mkdir(exist_ok=True)
+        (cfg / "user-dirs.dirs").write_text('XDG_DESKTOP_DIR="$HOME/Bureau"\n'
+                                           'XDG_DOCUMENTS_DIR="$HOME/Documents"\n'
+                                           'XDG_PICTURES_DIR="$HOME/Images"\n')
+    else:
+        dossiers = config_finale.parents[1] / "user-dirs.dirs"
+        if dossiers.is_file():
+            shutil.copyfile(dossiers, cfg / dossiers.name)
 
     def channel(name):
         return ET.Element("channel", name=name, version="1.0")
@@ -41,15 +51,19 @@ def prepare(home, w, h, *, config_finale=None, origine=(0, 0), sorties=()):
         ET.indent(tree)
         ET.ElementTree(tree).write(conf / (tree.get("name") + ".xml"), encoding="UTF-8")
 
-    from paysage import dessiner
+    from paysage import PAYSAGES, dessiner
     atelier = cfg if native else home / ".local/share/the-de"
     atelier.mkdir(parents=True, exist_ok=True)
     fond = atelier / "Nocturne.svg"
-    dessiner(fond)
+    for nom in PAYSAGES:
+        dessiner(atelier / (nom + ".svg"), nom)
     if native:
         fond = config_finale / fond.name
     desktop = channel("xfce4-desktop")
-    prop(prop(desktop, "desktop-icons"), "style", 0).set("type", "int")
+    icones = prop(desktop, "desktop-icons")
+    prop(icones, "style", 2).set("type", "int")
+    prop(icones, "icon-size", 46)
+    prop(icones, "show-tooltips", True)
     back = prop(desktop, "backdrop")
     prop(back, "single-workspace-mode", True)
     screen = prop(back, "screen0")
@@ -89,7 +103,7 @@ def prepare(home, w, h, *, config_finale=None, origine=(0, 0), sorties=()):
 
     def panel(n, y, size, length, icon, ids):
         el = prop(panels, f"panel-{n}")
-        for k, v in {"position": f"p=0;x={x0+w//2};y={y0+y}", "length": length,
+        for k, v in {"position": f"p={8+n};x={x0+w//2};y={y0+y}", "length": length,
                      "position-locked": True, "size": size, "icon-size": icon,
                      "plugin-ids": ids}.items():
             prop(el, k, v)
@@ -121,14 +135,30 @@ def prepare(home, w, h, *, config_finale=None, origine=(0, 0), sorties=()):
     plugin(5, "pager", rows=1, miniature_view=False, numbering=False)
     plugin(6, "clock", mode=2, digital_layout=3,
            digital_time_format="<span size=\"large\">%a  %d %b    <b>%H:%M</b></span>")
-    outils = ROOT if native else Path(".local/share/the-de")
+    def outil(nom, raccourci=False):
+        if native:
+            return f"/usr/bin/python3 /usr/share/the-de/ouvrir.py {nom}"
+        chemin = atelier if raccourci else Path(".local/share/the-de")
+        return f'/usr/bin/python3 "{chemin}/{nom}.py"'
+
     if not native:
-        for module in ("peripheriques.py", "sondes.py"):
+        shutil.copytree(ROOT / "icones", atelier / "icones")
+        for module in MODULES:
             shutil.copyfile(ROOT / module, atelier / module)
-    shortcut(8, "Périphériques", f'/usr/bin/python3 "{outils}/peripheriques.py"', "peripheriques")
+    shortcut(8, "Périphériques", outil("peripheriques"), "peripheriques")
     shortcut(7, "Réglages", "xfce4-settings-manager", "reglages")
 
-    panel(2, h-49, 68, 1, 46, [11, 12, 13, 14, 15, 16, 17])
+    clavier = channel("xfce4-keyboard-shortcuts")
+    commandes = prop(prop(clavier, "commands"), "default")
+    commande = outil("ensemble", True)
+    prop(commandes, "<Super>space", commande)
+    prop(commandes, "<Super>d", commande + " --bureau")
+    prop(commandes, "<Primary><Alt>t", outil("terminal", True))
+    save(clavier)
+
+    panel(2, h-49, 68, 1, 46, [18, 11, 12, 13, 14, 15, 19, 16, 17])
+    shortcut(18, "Vue d’ensemble", outil("ensemble"), "ensemble")
+    shortcut(19, "Noyaux", outil("noyaux"), "noyaux")
     shortcut(11, "Chercher une application", "xfce4-appfinder", "recherche")
     fm = "odysseus" if shutil.which("odysseus") else "thunar"
     if fm == "odysseus" and not native:
@@ -139,9 +169,9 @@ def prepare(home, w, h, *, config_finale=None, origine=(0, 0), sorties=()):
             "window_height": min(600, h-210)
         }))
     shortcut(12, "Odysseus" if fm == "odysseus" else "Fichiers", fm, "dossiers")
-    shortcut(13, "Terminal", "xfce4-terminal --disable-server", "terminal")
+    shortcut(13, "Terminal", outil("terminal"), "terminal")
     shortcut(14, "Notes", "mousepad", "notes")
-    shortcut(15, "Apparence", "xfce4-appearance-settings", "palette")
+    shortcut(15, "Thèmes et bureau", outil("apparence"), "palette")
     plugin(16, "separator", style=1)
     if native:
         shortcut(17, "Quitter la session", "xfce4-session-logout", "session")

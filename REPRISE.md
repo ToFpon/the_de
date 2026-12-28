@@ -1,6 +1,13 @@
 # Reprendre le chantier
 
-## Ce qui fonctionne sur le banc
+## Bureau et versions
+
+- Xephyr en 1280 × 720, avec Xfce 4.20 et Picom 12.5 sur serveur X11 virtuel. Vérifiés à l’écran, la création d’un dossier dans Bureau, le raccourci Super + D, la recherche sans accents, le retour à une fenêtre par Entrée, le paysage Boréale dans Xfce et la vue d’ensemble, les onglets et l’éditeur de profil du terminal. Les captures proviennent de ce banc.
+- Le gestionnaire de noyaux a été ouvert en simulation avec les données fictives. Les contrôles APT, dpkg et GRUB sont testés avec des entrées simulées. Aucune installation, suppression ni modification du démarrage sur le banc. À valider dans une VM avec instantané, trois noyaux et accès au menu GRUB avant tout essai sur une machine de travail.
+- Deux versions de test sélectionnées et inversées depuis la fenêtre. La suite sans écran teste aussi l’arrêt brutal du processus de mise à jour avant la bascule, un module supplémentaire, le repli si un fichier manque et le maintien de la version de session. Ces essais ne simulent pas une coupure d’alimentation du disque.
+- Le nouveau paquet a été construit et extrait pour contrôler les ressources. La session native complète avec ces nouveaux lanceurs reste à essayer à la connexion.
+
+## Essais antérieurs du panneau et de la session
 
 - Le bureau d’essai reste accessible via `essayer.py`. Le nouveau bouton près des réglages et l’option `--peripheriques` lancent le même suivi en lecture seule.
 - Chaque source a une seule lecture en cours au maximum. Le test de blocage laisse une autre source répondre, redemande dix fois la lecture lente, libère sa réponse périmée puis vérifie la reprise. La fenêtre ne lance aucune copie et ne monte aucun volume.

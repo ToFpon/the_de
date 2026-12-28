@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=The DE · Terminal
+Exec=/usr/bin/python3 /usr/share/the-de/ouvrir.py terminal
+Icon=/usr/share/the-de/icones/terminal.svg
+OnlyShowIn=XFCE;
+Categories=System;TerminalEmulator;
+Terminal=false

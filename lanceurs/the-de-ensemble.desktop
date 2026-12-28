@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=The DE · Vue d’ensemble
+Exec=/usr/bin/python3 /usr/share/the-de/ouvrir.py ensemble
+Icon=/usr/share/the-de/icones/ensemble.svg
+OnlyShowIn=XFCE;
+Categories=Utility;
+Terminal=false

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=The DE · Versions
+Exec=/usr/bin/python3 /usr/share/the-de/ouvrir.py mises_a_jour
+Icon=/usr/share/the-de/icones/iris.svg
+OnlyShowIn=XFCE;
+Categories=System;
+Terminal=false

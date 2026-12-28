@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=The DE · Noyaux
+Exec=/usr/bin/python3 /usr/share/the-de/ouvrir.py noyaux
+Icon=/usr/share/the-de/icones/noyaux.svg
+OnlyShowIn=XFCE;
+Categories=System;
+Terminal=false

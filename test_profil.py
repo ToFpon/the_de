@@ -7,6 +7,7 @@ from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 from profil import prepare
+from versions import MODULES
 
 
 class SessionTest(unittest.TestCase):
@@ -20,11 +21,18 @@ class SessionTest(unittest.TestCase):
                 conf = cfg / "xfce4/xfconf/xfce-perchannel-xml"
                 panel = ET.parse(conf / "xfce4-panel.xml")
                 ids = panel.findall(".//property[@name='plugin-ids']/value")
-                self.assertEqual(len(ids), 15)
+                self.assertEqual(len(ids), 17)
                 for ident in ids:
                     plugin = panel.find(f".//property[@name='plugin-{ident.get('value')}']")
                     self.assertIsNotNone(plugin)
-                for module in ("peripheriques.py", "sondes.py"):
+                self.assertTrue((home / "Bureau").is_dir())
+                self.assertIn("$HOME/Bureau", (cfg / "user-dirs.dirs").read_text())
+                bureau = ET.parse(conf / "xfce4-desktop.xml")
+                self.assertEqual(bureau.find(".//property[@name='style']").get("value"), "2")
+                clavier = ET.parse(conf / "xfce4-keyboard-shortcuts.xml")
+                for touche in ("<Super>space", "<Super>d", "<Primary><Alt>t"):
+                    self.assertIsNotNone(clavier.find(f".//property[@name='{touche}']"))
+                for module in MODULES:
                     self.assertTrue((home / ".local/share/the-de" / module).is_file())
                 wm = ET.parse(conf / "xfwm4.xml")
                 self.assertEqual(wm.find(".//property[@name='use_compositing']").get("value"), "false")

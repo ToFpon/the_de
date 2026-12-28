@@ -102,7 +102,10 @@ def ouvrir():
     cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "the-de/x11"
     initialiser(config)
     cache.mkdir(parents=True, exist_ok=True)
-    os.environ.update(XDG_CONFIG_HOME=str(config), XDG_CACHE_HOME=str(cache),
+    # Les entrées du menu restent propres à The DE, même si un autre Xfce est installé.
+    repertoires = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    os.environ.update(XDG_DATA_DIRS="/usr/share/the-de/lanceurs:" + repertoires,
+                      XDG_CONFIG_HOME=str(config), XDG_CACHE_HOME=str(cache),
                       XDG_CURRENT_DESKTOP="XFCE", XDG_MENU_PREFIX="xfce-",
                       DESKTOP_SESSION="the-de", GDK_BACKEND="x11")
     return session_x11()

@@ -4,19 +4,21 @@ import shutil
 import subprocess
 import tempfile
 
+from versions import FICHIERS
+
 
 ROOT = Path(__file__).resolve().parent
 CONTROLE = """Package: the-de-session
-Version: 0~essai1
+Version: 0~essai2
 Section: x11
 Priority: optional
 Architecture: all
 Maintainer: The DE <the-de@localhost.invalid>
-Depends: python3, python3-gi, gir1.2-gtk-3.0, librsvg2-common, x11-utils, x11-xserver-utils,
+Depends: python3, python3-gi, gir1.2-gtk-3.0, gir1.2-wnck-3.0, gir1.2-vte-2.91, librsvg2-common, x11-utils, x11-xserver-utils,
  xfce4-session, xfdesktop4, xfce4-panel, xfce4-settings, xfce4-appfinder,
  xfwm4, xfce4-terminal, thunar, mousepad, picom (>= 10), pulseaudio-utils,
  xfce4-notifyd, xfce4-power-manager, xfce4-screensaver, dbus-x11 | dbus-user-session
-Suggests: network-manager-gnome, blueman
+Suggests: network-manager-gnome, blueman, sudo, grub2-common
 Description: Experimental X11 session for The DE
  Xfce with a separate user configuration, Picom and a device monitor.
 """
@@ -37,11 +39,10 @@ def construire():
 
         copier("the-de.desktop", "usr/share/xsessions/the-de.desktop")
         copier("LICENSE", "usr/share/doc/the-de-session/copyright")
-        for nom in ("session.py", "profil.py", "paysage.py", "sondes.py", "peripheriques.py",
-                    "picom.conf", "picom-10.conf", "gtk.css"):
+        for nom in FICHIERS:
             copier(nom, "usr/share/the-de/" + nom)
-        for icone in (ROOT / "icones").glob("*.svg"):
-            copier(icone, "usr/share/the-de/icones/" + icone.name)
+        for lanceur in (ROOT / "lanceurs").glob("*.desktop"):
+            copier(lanceur, "usr/share/the-de/lanceurs/applications/" + lanceur.name)
         for dossier in base.rglob("*"):
             if dossier.is_dir():
                 dossier.chmod(0o755)

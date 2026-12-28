@@ -3,7 +3,25 @@ from math import sin, pi
 from random import Random
 
 
-def dessiner(chemin):
+PAYSAGES = {"Nocturne": 0, "Boréale": -75, "Crépuscule": 86}
+
+
+def recolorer(svg, angle):
+    import colorsys
+    import re
+
+    def pivoter(m):
+        rgb = bytes.fromhex(m[1])
+        h, s, v = colorsys.rgb_to_hsv(*(c/255 for c in rgb))
+        if h < .4 or s < .12:
+            return m[0]
+        couleur = colorsys.hsv_to_rgb((h + angle/360) % 1, s, v)
+        return "#" + bytes(round(c*255) for c in couleur).hex()
+
+    return re.sub(r"#([a-f0-9]{6})", pivoter, svg) if angle else svg
+
+
+def dessiner(chemin, nom="Nocturne"):
     rng = Random(486)
     rnd = rng.uniform
     ciel = ['''<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1350" viewBox="0 0 1920 1200">
@@ -101,4 +119,4 @@ def dessiner(chemin):
     pin(1857,1020,499)
     pin(1687,1050,363)
     add("</svg>")
-    chemin.write_text("\n".join(ciel),encoding="utf-8")
+    chemin.write_text(recolorer("\n".join(ciel), PAYSAGES[nom]), encoding="utf-8")

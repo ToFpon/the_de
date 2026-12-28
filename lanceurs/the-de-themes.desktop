@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=The DE · Thèmes et bureau
+Exec=/usr/bin/python3 /usr/share/the-de/ouvrir.py apparence
+Icon=/usr/share/the-de/icones/palette.svg
+OnlyShowIn=XFCE;
+Categories=Settings;DesktopSettings;
+Terminal=false

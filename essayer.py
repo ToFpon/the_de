@@ -46,8 +46,10 @@ def verifier():
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("GdkPixbuf", "2.0")
+        gi.require_version("Wnck", "3.0")
+        gi.require_version("Vte", "2.91")
     except (ImportError, ValueError):
-        sys.exit("La mire nécessite python3-gi et gir1.2-gtk-3.0. Utilise /usr/bin/python3.")
+        sys.exit("Installer python3-gi, gir1.2-gtk-3.0, gir1.2-wnck-3.0 et gir1.2-vte-2.91. Utilise /usr/bin/python3.")
     version = sp.check_output(["picom", "--version"], text=True).strip()
     m = re.search(r"\d+", version)
     if not m or int(m[0]) < 10:
@@ -60,7 +62,7 @@ def session(home, runtime, w, h, version, args):
     journal = home / ".cache/session.log"
     print(f"Dossier de cet essai — {home}\nJournal — {journal}", flush=True)
     env = {k:v for k,v in os.environ.items() if not k.startswith(
-        ("XDG_", "DBUS_", "GTK_", "GDK_", "XFCE_", "WAYLAND_", "SESSION_MANAGER",
+        ("THE_DE_", "XDG_", "DBUS_", "GTK_", "GDK_", "XFCE_", "WAYLAND_", "SESSION_MANAGER",
          "DESKTOP_", "GNOME_", "GSETTINGS_", "QT_", "XAUTHORITY", "ICEAUTHORITY"))}
     env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / ".config"),
                XDG_CACHE_HOME=str(home / ".cache"), XDG_DATA_HOME=str(home / ".local/share"),
@@ -117,6 +119,8 @@ def session(home, runtime, w, h, version, args):
             env["DBUS_SESSION_BUS_ADDRESS"] = adresse
 
             conf = (ROOT / ("picom.conf" if version >= 12 else "picom-10.conf")).read_text()
+            # Xephyr peut oublier un rectangle rafraîchi derrière le panneau flouté.
+            conf = conf.replace("use-damage = true", "use-damage = false")
             if args.sans_flou:
                 conf = conf.replace("blur-background = true", "blur-background = false")
                 conf = conf.replace('blur-method = "gaussian"', 'blur-method = "none"')
@@ -128,9 +132,9 @@ def session(home, runtime, w, h, version, args):
             time.sleep(.6)
             bureau = lancer("xfdesktop")
             panneau = lancer("xfce4-panel", "--disable-wm-check")
-            if args.mire or args.peripheriques:
+            if args.outil:
                 time.sleep(1.0)
-                outil = "mire.py" if args.mire else "peripheriques.py"
+                outil = args.outil + ".py"
                 lancer("/usr/bin/python3", str(home / ".local/share/the-de" / outil))
             print("Ferme la fenêtre Xephyr ou tape Ctrl+C dans le terminal pour quitter.", flush=True)
             while serveur.poll() is None:
@@ -159,11 +163,22 @@ def session(home, runtime, w, h, version, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--taille", type=taille, metavar="1280x720")
+    parser.add_argument("--active", action="store_true", help="Essayer la version choisie avec versions.py")
     ouvrir = parser.add_mutually_exclusive_group()
-    ouvrir.add_argument("--peripheriques", action="store_true", help="Ouvrir le suivi du matériel")
-    ouvrir.add_argument("--mire", action="store_true", help="Afficher la fenêtre à rayures")
+    for nom, action in (("peripheriques", "le suivi du matériel"), ("mire", "la mire de flou"),
+                        ("ensemble", "la vue d’ensemble"), ("themes", "les thèmes du bureau"),
+                        ("terminal", "le terminal"), ("noyaux", "le gestionnaire de noyaux en simulation")):
+        ouvrir.add_argument("--" + nom, dest="outil", action="store_const",
+                            const="apparence" if nom == "themes" else nom, help="Ouvrir " + action)
     parser.add_argument("--sans-flou", action="store_true", help="Conserver la transparence seule")
     args = parser.parse_args()
+    if args.active:
+        from versions import prochaine
+        choix = prochaine(False, ROOT)
+        print("Version essayée", choix, flush=True)
+        if choix != ROOT:
+            os.execv("/usr/bin/python3", ["/usr/bin/python3", str(choix / "essayer.py"),
+                                         *(x for x in sys.argv[1:] if x != "--active")])
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, signal.default_int_handler)
     version = verifier()

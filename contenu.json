@@ -1,0 +1,29 @@
+{
+  "modules": [
+    "peripheriques.py",
+    "sondes.py",
+    "ensemble.py",
+    "apparence.py",
+    "noyaux.py",
+    "gestion_noyaux.py",
+    "paysage.py",
+    "interface.py",
+    "terminal.py",
+    "profils.py",
+    "mises_a_jour.py"
+  ],
+  "icones": [
+    "activite",
+    "dossiers",
+    "iris",
+    "notes",
+    "palette",
+    "peripheriques",
+    "recherche",
+    "reglages",
+    "session",
+    "terminal",
+    "noyaux",
+    "ensemble"
+  ]
+}
